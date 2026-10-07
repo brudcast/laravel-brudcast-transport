@@ -52,7 +52,7 @@ final class MailerTest extends TestCase
         });
 
         self::assertNotNull($sent);
-        self::assertSame('job-42@brudcast-mailing-service', $sent->getMessageId());
+        self::assertSame('job-42@acme.com', $sent->getMessageId());
         self::assertSame('Bearer '.self::SENDING_KEY, $this->lastRequest()->getHeaderLine('Authorization'));
     }
 

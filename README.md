@@ -307,7 +307,7 @@ Event::listen(function (MessageSent $event) {
 });
 
 $sent = Mail::to($user)->send(new Welcome($user));
-$sent->getMessageId(); // "5f0c...@brudcast-mailing-service"
+$sent->getMessageId(); // "5f0c...@acme.com", at the From domain
 ```
 
 Since delivery is queued, a successful response means Brudcast has accepted the

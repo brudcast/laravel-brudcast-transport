@@ -424,11 +424,23 @@ final class BrudcastApiTransportTest extends TestCase
         $sent = $this->transport()->send($this->email());
 
         self::assertNotNull($sent);
-        self::assertSame('5f0c1e@brudcast-mailing-service', $sent->getMessageId());
+        self::assertSame('5f0c1e@acme.com', $sent->getMessageId());
         $original = $sent->getOriginalMessage();
         self::assertInstanceOf(Message::class, $original);
         self::assertSame('5f0c1e', $original->getHeaders()->getHeaderBody('X-Brudcast-Job-Id'));
         self::assertStringContainsString('202 Email queued for delivery', $sent->getDebug());
+    }
+
+    public function test_ends_the_message_id_in_the_first_from_domain_lowercased(): void
+    {
+        $this->accepted('5f0c1e');
+
+        $sent = $this->transport()->send(
+            $this->email()->from('Ann <ann@Mail.Acme.COM>', 'bob@mail.acme.com'),
+        );
+
+        self::assertNotNull($sent);
+        self::assertSame('5f0c1e@mail.acme.com', $sent->getMessageId());
     }
 
     /**
@@ -449,7 +461,7 @@ final class BrudcastApiTransportTest extends TestCase
         $sent = $this->transport()->send($this->email());
 
         self::assertNotNull($sent);
-        self::assertStringEndsNotWith('@brudcast-mailing-service', $sent->getMessageId());
+        self::assertStringStartsNotWith((string) $jobId.'@', $sent->getMessageId());
         $original = $sent->getOriginalMessage();
         self::assertInstanceOf(Message::class, $original);
         self::assertFalse($original->getHeaders()->has('X-Brudcast-Job-Id'));
