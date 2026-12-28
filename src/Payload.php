@@ -8,6 +8,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\AddressEncoderException;
 use Symfony\Component\Mime\Header\HeaderInterface;
 use Symfony\Component\Mime\Header\ParameterizedHeader;
 use Symfony\Component\Mime\Header\UnstructuredHeader;
@@ -146,9 +147,14 @@ final class Payload
      */
     private static function encoded(Address $address): string
     {
-        $encoded = $address->getEncodedAddress();
+        try {
+            $encoded = $address->getEncodedAddress();
+        } catch (AddressEncoderException) {
+            // Symfony Mime 7.4 throws when IDN conversion fails
+            return $address->getAddress();
+        }
 
-        // Symfony leaves only the `@` when IDN conversion fails
+        // Other versions leave only the `@` when IDN conversion fails
         return str_ends_with($encoded, '@') ? $address->getAddress() : $encoded;
     }
 
