@@ -6,7 +6,8 @@
       "package-name": "brudcast/laravel-brudcast-transport",
       "changelog-path": "CHANGELOG.md",
       "include-v-in-tag": true,
-      "initial-version": "1.0.0"
+      "initial-version": "1.0.0",
+      "include-component-in-tag": false
     }
   }
 }
