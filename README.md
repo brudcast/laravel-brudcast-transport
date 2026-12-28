@@ -337,7 +337,7 @@ try {
 | ------ | ----------------------------------------------------------- |
 | `400`  | The `from` domain is not registered or not permitted        |
 | `401`  | The sending key is missing, invalid or revoked              |
-| `403`  | Sending is blocked for the domain or organization           |
+| `403`  | Blocked, or a daily or monthly sending limit is reached     |
 | `422`  | The message failed validation; see `getErrors()`            |
 | `429`  | Too many requests; back off, see `getRetryAfter()`          |
 | `5xx`  | The service failed; not always safe to retry, see below     |
@@ -345,6 +345,13 @@ try {
 The message is the service's own when it returns one, and otherwise
 `Brudcast responded with HTTP <status>`. `getErrors()` always returns a list,
 which is empty unless the service returned validation errors.
+
+A `403` with the code `E_SENDING_LIMIT_REACHED` in `getResponse()` means the
+organization has sent its daily or monthly volume. It clears only when that
+window resets, so do not retry it in a loop; `getRetryAfter()` gives the seconds
+until the reset when the service sends it. A send that only arrives faster than
+the organization's rate is never refused: the service holds it and sends it once
+there is room.
 
 On a `429`, back off before retrying; a retry that comes too soon is rejected
 again. When the response carries a `Retry-After` header, it is exposed as
