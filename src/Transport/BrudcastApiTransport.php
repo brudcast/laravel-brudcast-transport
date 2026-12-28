@@ -42,6 +42,12 @@ final class BrudcastApiTransport extends AbstractTransport
      */
     public const DEFAULT_CONNECT_TIMEOUT = 10;
 
+    /**
+     * The domain the message ID took before it used the sending domain
+     *
+     * @deprecated The message ID now ends in the domain of the first From address, as the
+     * Message-ID header on the delivered message does, so nothing reads this any more
+     */
     public const MESSAGE_ID_DOMAIN = 'brudcast-mailing-service';
 
     public const JOB_ID_HEADER = 'X-Brudcast-Job-Id';
@@ -127,19 +133,43 @@ final class BrudcastApiTransport extends AbstractTransport
             ));
         }
 
-        [$status, $body, $retryAfter] = $this->post(Payload::fromEmail(MessageConverter::toEmail($original), $message->getEnvelope()));
+        $payload = Payload::fromEmail(MessageConverter::toEmail($original), $message->getEnvelope());
+        [$status, $body, $retryAfter] = $this->post($payload);
         if ($status < 200 || $status >= 300 || ($body['status'] ?? true) === false) {
             throw BrudcastException::fromResponse($status, $body, $retryAfter);
         }
 
         $jobId = $body['data']['jobId'] ?? null;
         if (is_string($jobId) && $jobId !== '') {
-            $message->setMessageId($jobId.'@'.self::MESSAGE_ID_DOMAIN);
+            $messageId = self::messageId($jobId, $payload);
+            if ($messageId !== null) {
+                $message->setMessageId($messageId);
+            }
             $original->getHeaders()->addTextHeader(self::JOB_ID_HEADER, $jobId);
         }
 
         $responseMessage = $body['message'] ?? null;
         $message->appendDebug($status.' '.(is_string($responseMessage) && $responseMessage !== '' ? $responseMessage : 'Accepted'));
+    }
+
+    /**
+     * Build the message ID the service gives the delivered message: the job ID at the domain of
+     * the first From address, lowercased, as the service reads it
+     *
+     * @param  array<string, mixed>  $payload
+     * @return string|null The message ID, or null when the payload has no From domain
+     */
+    private static function messageId(string $jobId, array $payload): ?string
+    {
+        $from = $payload['from'] ?? null;
+        $first = is_array($from) && array_is_list($from) ? ($from[0] ?? null) : $from;
+        $address = is_array($first) && is_string($first['address'] ?? null) ? $first['address'] : '';
+        $at = strrpos($address, '@');
+        if ($at === false || $at === strlen($address) - 1) {
+            return null;
+        }
+
+        return $jobId.'@'.strtolower(substr($address, $at + 1));
     }
 
     /**
